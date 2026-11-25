@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ lib, pkgs, ... }:
 {
   home-manager.users.kaitotlex =
     { options, ... }:
@@ -12,6 +12,14 @@
       # extra postInstall runs).
       programs.dank-material-shell.package = lib.mkForce (
         options.programs.dank-material-shell.package.default.overrideAttrs (old: {
+          # Go 1.26's compiler runtime crashes while indexing this package when
+          # it uses the host's full processor count.
+          env = (old.env or { }) // {
+            GOMAXPROCS = "1";
+          };
+          nativeBuildInputs = [ pkgs.go_1_26 ] ++ lib.filter (
+            input: (input.pname or "") != "go"
+          ) (old.nativeBuildInputs or [ ]);
           postInstall =
             let
               # 1. Toggling the widget off only ever flipped the QML-side
@@ -43,29 +51,18 @@
               oldIconMapOpen = "readonly property var iconMap: ({";
               newIconMapOpen = "readonly property var iconMap: ({\n            \"flask_on\": \"\\u{f0c3}\",\n            \"flask_off\": \"\\u{f13f5}\",";
 
-              # 3. Not caffeine, but same package. Quickshell's I3 backend loses
-              #    track of renamed workspaces, and scroll-niri.sh renames them
-              #    to make room above the first one, so the bar ended up with
-              #    pills like "1 1 1 1 5", all highlighted. Re-read the list on
-              #    every workspace event instead of trusting its bookkeeping.
-              oldI3Connections = "    Connections {\n        target: root.isSway || root.isScroll || root.isMiracle ? I3.workspaces : null";
-              newI3Connections = "    Connections {\n        target: root.isScroll ? I3 : null\n        function onRawEvent(event) {\n            if (event.type === \"workspace\")\n                I3.refreshWorkspaces();\n        }\n    }\n\n${oldI3Connections}";
             in
             old.postInstall
             + ''
-              substituteInPlace $out/share/quickshell/dms/Modules/DBar/DBarWindow.qml \
+              substituteInPlace $out/share/quickshell/dms/Modules/DankBar/DankBarWindow.qml \
                 --replace-fail ${lib.escapeShellArg oldIdleInhibitor} ${lib.escapeShellArg newIdleInhibitor}
 
-              substituteInPlace $out/share/quickshell/dms/DCommon/Widgets/DNFIcon.qml \
+              substituteInPlace $out/share/quickshell/dms/DankCommon/Widgets/DankNFIcon.qml \
                 --replace-fail ${lib.escapeShellArg oldIconMapOpen} ${lib.escapeShellArg newIconMapOpen}
 
-              substituteInPlace $out/share/quickshell/dms/Modules/DBar/Widgets/IdleInhibitor.qml \
-                --replace-fail 'DIcon {' 'DNFIcon {' \
-                --replace-fail 'name: "local_cafe"' 'name: SessionService.idleInhibited ? "flask_on" : "flask_off"' \
-                --replace-fail 'filled: SessionService.idleInhibited' '// filled: DNFIcon has no such property'
-
-              substituteInPlace $out/share/quickshell/dms/Services/CompositorService.qml \
-                --replace-fail ${lib.escapeShellArg oldI3Connections} ${lib.escapeShellArg newI3Connections}
+              substituteInPlace $out/share/quickshell/dms/Modules/DankBar/Widgets/IdleInhibitor.qml \
+                --replace-fail 'DankIcon {' 'DankNFIcon {' \
+                --replace-fail 'name: SessionService.idleInhibited ? "motion_sensor_active" : "motion_sensor_idle"' 'name: SessionService.idleInhibited ? "flask_on" : "flask_off"'
             '';
         })
       );

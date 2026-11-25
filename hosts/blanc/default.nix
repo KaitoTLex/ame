@@ -22,7 +22,7 @@ inputs:
       timeout = 15;
       systemd-boot.enable = lib.mkForce false;
     };
-    kernelPackages = pkgs.linuxPackages_7_3;
+    kernelPackages = pkgs.linuxPackages_7_2;
     kernelModules = [ "uinput" ];
     # Internal panel never raises HPD, see amdgpu-edp-ignore-hpd.nix.
     extraModulePackages = [

@@ -20,7 +20,12 @@
 { inputs }:
 {
   nixos =
-    { config, lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       cfg = config.functorOS.desktop.scroll;
     in
@@ -31,7 +36,12 @@
         enable = lib.mkEnableOption "scroll as a second functorOS compositor, next to niri";
         package = lib.mkOption {
           type = lib.types.package;
-          default = inputs.scroll-flake.packages.${pkgs.stdenv.hostPlatform.system}.scroll-stable;
+          # scroll-flake's home module (since its "update animation options"
+          # PR) emits `animations crossfade` and `animations gesture`, which
+          # scroll-stable (1.12.21) doesn't implement: `scroll -C` rejects the
+          # generated config. Those subcommands exist on master only, so the
+          # module needs scroll-git.
+          default = inputs.scroll-flake.packages.${pkgs.stdenv.hostPlatform.system}.scroll-git;
           description = "scroll package. scroll-git for master.";
         };
       };
@@ -75,7 +85,13 @@
     };
 
   home =
-    { config, lib, pkgs, osConfig, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      osConfig,
+      ...
+    }:
     let
       cfg = config.functorOS.desktop.scroll;
       c = config.lib.stylix.colors.withHashtag;
@@ -118,9 +134,7 @@
               lib.optionalString o.transform.flipped "flipped-" + toString o.transform.rotation;
         }
         // lib.optionalAttrs (o.variable-refresh-rate != false) { adaptive_sync = "on"; };
-      startupOutput = lib.findFirst (name: outputs.${name}.focus-at-startup) null (
-        lib.attrNames outputs
-      );
+      startupOutput = lib.findFirst (name: outputs.${name}.focus-at-startup) null (lib.attrNames outputs);
 
       touchpad = niri.input.touchpad;
     in
@@ -179,7 +193,6 @@
             terminal = lib.getExe pkgs.kitty;
             menu = "${dms} ipc call spotlight toggle";
 
-            # ---- gapless ----
             gaps = {
               inner = 0;
               outer = 0;
@@ -195,7 +208,10 @@
                 enable = true;
                 size = 5;
                 blur = 30;
-                offset = [ 0 5 ];
+                offset = [
+                  0
+                  5
+                ];
                 color = if osConfig.stylix.polarity == "light" then "#00000070" else "#12121270";
               };
               # niri's focus ring is drawn in the gaps, and there aren't any.
@@ -219,10 +235,34 @@
             # Window outlines. scroll has no gradient; active uses base0A,
             # inactive base03 so it stays visible against the base00 fill.
             colors = {
-              focused = { border = c.base0A; background = c.base00; text = c.base05; indicator = c.base09; childBorder = c.base0A; };
-              focusedInactive = { border = c.base00; background = c.base00; text = c.base04; indicator = c.base00; childBorder = c.base03; };
-              unfocused = { border = c.base00; background = c.base00; text = c.base03; indicator = c.base00; childBorder = c.base03; };
-              urgent = { border = c.base08; background = c.base00; text = c.base05; indicator = c.base08; childBorder = c.base08; };
+              focused = {
+                border = c.base0A;
+                background = c.base00;
+                text = c.base05;
+                indicator = c.base09;
+                childBorder = c.base0A;
+              };
+              focusedInactive = {
+                border = c.base00;
+                background = c.base00;
+                text = c.base04;
+                indicator = c.base00;
+                childBorder = c.base03;
+              };
+              unfocused = {
+                border = c.base00;
+                background = c.base00;
+                text = c.base03;
+                indicator = c.base00;
+                childBorder = c.base03;
+              };
+              urgent = {
+                border = c.base08;
+                background = c.base00;
+                text = c.base05;
+                indicator = c.base08;
+                childBorder = c.base08;
+              };
             };
 
             output = lib.mapAttrs (_: toScrollOutput) outputs;
@@ -318,7 +358,8 @@
               "${mod}+Shift+f" = "toggle_size this 1.0 1.0";
 
               # screenshots
-              "${mod}+p" = ''exec ${lib.getExe pkgs.grim} -g "$(${lib.getExe pkgs.slurp})" - | ${lib.getExe pkgs.swappy} -f -'';
+              "${mod}+p" =
+                ''exec ${lib.getExe pkgs.grim} -g "$(${lib.getExe pkgs.slurp})" - | ${lib.getExe pkgs.swappy} -f -'';
               "${mod}+Shift+p" = "exec ${lib.getExe pkgs.grim} - | ${lib.getExe pkgs.swappy} -f -";
 
               # apps
@@ -350,8 +391,14 @@
               # 1-9 only: scroll starts on the first workspace it finds bound,
               # and Mod+0 would sort first and make that 10.
               lib.concatMap (n: [
-                { name = "${mod}+${toString n}"; value = "workspace number ${toString n}"; }
-                { name = "${mod}+Shift+${toString n}"; value = "move container to workspace number ${toString n}; workspace number ${toString n}"; }
+                {
+                  name = "${mod}+${toString n}";
+                  value = "workspace number ${toString n}";
+                }
+                {
+                  name = "${mod}+Shift+${toString n}";
+                  value = "move container to workspace number ${toString n}; workspace number ${toString n}";
+                }
               ]) (lib.range 1 9)
             );
 

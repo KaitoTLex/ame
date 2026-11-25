@@ -65,7 +65,15 @@ inputs:
   };
 
   nixpkgs.overlays = lib.mkAfter [
-    # inputs.apple-silicon.overlays.apple-silicon-overlay
+    # avd-fw was removed from the root nixpkgs set, but the pinned Asahi
+    # nixpkgs still provides it and the Apple Silicon module requires it.
+    (final: prev: {
+      avd-fw =
+        (import inputs.functoros-apple-silicon.inputs.nixos-apple-silicon.inputs.nixpkgs {
+          system = prev.stdenv.hostPlatform.system;
+          config = prev.config;
+        }).avd-fw;
+    })
     inputs.tmux.overlays.default
     inputs.polycule-nix.overlays.default
     (final: prev: {
@@ -96,6 +104,9 @@ inputs:
     };
   };
 
+  # The Apple Silicon panel runs at its native 3024x1964 @ 120 Hz with a
+  # 1.333 scale. modules/scroll.nix reads these outputs for the scroll session
+  # too, so both compositors get the same mode and scale.
   home-manager.users.kaitotlex.programs.niri.settings.outputs."eDP-1" = {
     mode = {
       width = 3024;
@@ -104,6 +115,8 @@ inputs:
     };
     scale = 1.333333;
   };
+
+  functorOS.desktop.scroll.enable = true;
 
   nixpkgs.config.allowUnfree = true;
 

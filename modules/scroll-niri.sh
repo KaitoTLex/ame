@@ -16,18 +16,19 @@ current_is_empty() {
     '.. | objects | select(.type? == "workspace" and .num == $n) | (.nodes + .floating_nodes | length) == 0' >/dev/null
 }
 
-# niri keeps an empty workspace above the first one. scroll numbers them, so
-# make room below the lowest number when there isn't any left.
+# niri keeps an empty workspace above the first one, and scroll numbers
+# workspaces, so the only way to open one "below" the first is to rename every
+# workspace. Don't: quickshell's I3 module keys workspaces by name and its
+# rename handler looks the new name up before the model has it ("Workspace X
+# doesn't exist" in the log), so even one rename leaves the DMS bar's model
+# permanently diverged — stale pills, wrong highlight, dead clicks. Instead,
+# only ever take a genuinely free slot below the first workspace; from
+# workspace 1 itself there is nowhere to go up.
 workspace_above_first() {
-  local first=${numbers[0]} n
+  local first=${numbers[0]}
   if ((first > 1)) && ! grep -qx "$((first - 1))" <<<"$all"; then
     echo "$((first - 1))"
-    return
   fi
-  for n in $all; do
-    ((n >= first)) && scrollmsg "rename workspace number $n to $((n + 1))" >/dev/null
-  done
-  echo "$first"
 }
 
 # Prints the workspace `up` or `down` lands on, nothing if we're already there.
