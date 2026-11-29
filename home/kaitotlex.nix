@@ -56,6 +56,30 @@
   programs.dank-material-shell.settings = {
     animationDuration = 0;
     reduceMotion = true;
+
+    # App dock: hide off-screen and slide in only when the cursor reaches the
+    # bottom edge. Keep every open app visible (0 = no cap, no overflow menu),
+    # grouped per window so no running application is collapsed away.
+    dockConfigs = [
+      {
+        id = "dock";
+        name = "Dock";
+        enabled = true;
+        screenPreferences = [ "all" ];
+        showOnLastDisplay = true;
+        position = 1; # bottom edge
+        mode = "compact";
+        autoHide = true;
+        smartAutoHide = false;
+        showRunningApps = true;
+        groupByApp = false;
+        maxVisibleApps = 0;
+        maxVisibleRunningApps = 0;
+        showOverflowBadge = true;
+        iconSize = 42;
+        launcherEnabled = true;
+      }
+    ];
   };
 
   # Signing needs the GPG key, which only the desktops have.

@@ -125,7 +125,11 @@
         // lib.optionalAttrs (o.position != null) {
           position = "${toString o.position.x} ${toString o.position.y}";
         }
-        // lib.optionalAttrs (o.scale != null) { scale = toString o.scale; }
+        # scroll's verify_good_scale() warns about fractional scales even when
+        # it keeps the requested value, which surfaces as a "There are errors
+        # in your config file" scrollnag on every (re)load. We already picked
+        # this scale in niri; force it so scroll accepts it silently.
+        // lib.optionalAttrs (o.scale != null) { scale = "${toString o.scale} force"; }
         // lib.optionalAttrs (o.transform.rotation != 0 || o.transform.flipped) {
           transform =
             if o.transform.rotation == 0 then
@@ -414,6 +418,12 @@
 
           # Things the hm option set does not model.
           extraConfig = ''
+            # DMS paints the wallpaper as a layer surface. Left at its default,
+            # scroll spawns `swaybg` with no arguments whenever it (re)loads,
+            # which exits with "Could not find config for output ..." and makes
+            # scrollnag report that the config file has errors. Disable it.
+            swaybg_command -
+
             # ---- layout: match niri's presets ----
             layout_default_width 0.5
             layout_default_height 1.0

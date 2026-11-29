@@ -12,12 +12,13 @@
       # extra postInstall runs).
       programs.dank-material-shell.package = lib.mkForce (
         options.programs.dank-material-shell.package.default.overrideAttrs (old: {
-          # Go 1.26's compiler runtime crashes while indexing this package when
-          # it uses the host's full processor count.
+          # Go 1.27 fixes a compiler runtime crash while indexing this package
+          # when it uses the host's full processor count (and dms-shell 2.x
+          # requires go >= 1.27.3 anyway).
           env = (old.env or { }) // {
             GOMAXPROCS = "1";
           };
-          nativeBuildInputs = [ pkgs.go_1_26 ] ++ lib.filter (
+          nativeBuildInputs = [ pkgs.go_1_27 ] ++ lib.filter (
             input: (input.pname or "") != "go"
           ) (old.nativeBuildInputs or [ ]);
           postInstall =
@@ -42,8 +43,7 @@
               #    already bundles a Nerd Font and does name->glyph lookup,
               #    so just register the two names it's missing and point
               #    the widget at it instead of DIcon.
-              #    As of dms-shell 6c57f60 the widget no longer swaps icon
-              #    names: it renders one "local_cafe" DIcon and expresses the
+              #    The widget renders one "local_cafe" DIcon and expresses the
               #    state through `filled:`/`color:` instead. So the name
               #    binding is reintroduced here, and `filled:` has to go --
               #    DNFIcon only has name/size/color, and assigning a
@@ -54,15 +54,16 @@
             in
             old.postInstall
             + ''
-              substituteInPlace $out/share/quickshell/dms/Modules/DankBar/DankBarWindow.qml \
+              substituteInPlace $out/share/quickshell/dms/Modules/DBar/DBarWindow.qml \
                 --replace-fail ${lib.escapeShellArg oldIdleInhibitor} ${lib.escapeShellArg newIdleInhibitor}
 
-              substituteInPlace $out/share/quickshell/dms/DankCommon/Widgets/DankNFIcon.qml \
+              substituteInPlace $out/share/quickshell/dms/DCommon/Widgets/DNFIcon.qml \
                 --replace-fail ${lib.escapeShellArg oldIconMapOpen} ${lib.escapeShellArg newIconMapOpen}
 
-              substituteInPlace $out/share/quickshell/dms/Modules/DankBar/Widgets/IdleInhibitor.qml \
-                --replace-fail 'DankIcon {' 'DankNFIcon {' \
-                --replace-fail 'name: SessionService.idleInhibited ? "motion_sensor_active" : "motion_sensor_idle"' 'name: SessionService.idleInhibited ? "flask_on" : "flask_off"'
+              substituteInPlace $out/share/quickshell/dms/Modules/DBar/Widgets/IdleInhibitor.qml \
+                --replace-fail '            DIcon {' '            DNFIcon {' \
+                --replace-fail '                name: "local_cafe"' '                name: SessionService.idleInhibited ? "flask_on" : "flask_off"' \
+                --replace-fail '                filled: SessionService.idleInhibited' ""
             '';
         })
       );

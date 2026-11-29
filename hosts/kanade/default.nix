@@ -118,6 +118,21 @@ inputs:
 
   functorOS.desktop.scroll.enable = true;
 
+  # Apple DCP bug on this platform: powering the panel back on after a DPMS
+  # off/on cycle fails with `set_digital_out_mode returned 8000000a`, leaving
+  # a black screen. Suspending while the panel is already DPMS-off then also
+  # fails to bring the display back (the 8h idle suspend on 2026-11-28 came
+  # back to a dead panel and needed a forced shutdown). Suspend/resume with
+  # the panel still powered works, so never let DMS power the panel off and
+  # let suspend do the power saving instead.
+  home-manager.users.kaitotlex.programs.dank-material-shell.settings = {
+    acMonitorTimeout = lib.mkForce 0;
+    batteryMonitorTimeout = lib.mkForce 0;
+    acPostLockMonitorTimeout = lib.mkForce 0;
+    batteryPostLockMonitorTimeout = lib.mkForce 0;
+    fadeToDpmsEnabled = lib.mkForce false;
+  };
+
   nixpkgs.config.allowUnfree = true;
 
   programs.asahiCompat = {
