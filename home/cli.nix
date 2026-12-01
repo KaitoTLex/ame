@@ -5,6 +5,8 @@
   ...
 }:
 {
+  imports = [ ./tmux.nix ];
+
   home.sessionVariables.NIXPKGS_ALLOW_UNFREE = "1";
 
   programs.git = {
