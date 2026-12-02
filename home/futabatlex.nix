@@ -11,7 +11,10 @@ let
   xilinxVersion = "2025.2";
 in
 {
-  imports = [ ./tmux.nix ];
+  imports = [
+    ./tmux.nix
+    ./zellij.nix
+  ];
 
   home.sessionVariables.NIXPKGS_ALLOW_UNFREE = "1";
 
