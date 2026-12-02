@@ -38,7 +38,12 @@ in
   ];
 
   # kaitoPkgs is mostly desktop apps; headless hosts pick their own tools.
-  environment.systemPackages = [ vix ] ++ lib.optionals config.functorOS.desktop.enable kaitoPkgs;
+  # zellij is just installed, not enabled as a service.
+  environment.systemPackages = [
+    vix
+    pkgs.zellij
+  ]
+  ++ lib.optionals config.functorOS.desktop.enable kaitoPkgs;
 
   users.users.kaitotlex.extraGroups = [ "dialout" ];
 
