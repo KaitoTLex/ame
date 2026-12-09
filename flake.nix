@@ -177,7 +177,7 @@
             };
         };
 
-        # ASUS TUF Gaming A14, FA401EA (Ryzen AI MAX+ 392 "Strix Halo", iGPU only).
+        # Lenovo laptop, Intel (drive moved from the ASUS TUF A14 in 2026-12).
         # No hardware-configuration.nix: the generated hardware bits, the disk
         # layout and the machine-specific power/input tuning all live in
         # hosts/nanashi/default.nix.

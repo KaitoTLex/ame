@@ -21,15 +21,20 @@ in
     ../../modules/ame-cache-client.nix
   ];
 
-  # ASUS TUF Gaming A14 (FA401EA): Ryzen AI MAX+ 392 / Radeon 8060S, iGPU only
-  # (no nvidia/PRIME/supergfxd). nvme0n1 is this install; nvme1n1 is Kubuntu.
+  # Lenovo laptop, Intel CPU + iGPU. The NVMe moved over from the ASUS TUF A14
+  # (FA401EA, Strix Halo) in 2026-12; the AMD/ASUS version is ec19da6. Diff this
+  # against `nixos-generate-config --show-hardware-config` run on the Lenovo.
   # No hardware-configuration.nix: that config lives here.
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
-  hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
+  hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 
   boot = {
     initrd.availableKernelModules = [
       "nvme"
+      # Lenovo ships Intel VMD ("Intel RST"/"VMD controller") on. With it on,
+      # the NVMe sits behind VMD and the initrd can't find cryptroot without it.
+      "vmd"
+      "ahci"
       "xhci_pci"
       "thunderbolt"
       "usb_storage"
@@ -39,21 +44,21 @@ in
       "rtsx_pci_sdmmc"
     ];
     initrd.kernelModules = [ ];
-    kernelModules = [ "kvm-amd" ];
-    # Out-of-tree fixes for internal audio and post-hibernate GPU lock-ups.
+    kernelModules = [ "kvm-intel" ];
+    # Out-of-tree TTM fix for post-hibernate GPU lock-ups. Found on amdgpu, but
+    # the bug is in TTM itself, which xe also uses (i915 doesn't).
     extraModulePackages = [
-      (config.boot.kernelPackages.callPackage ./snd-acp-config.nix { })
       (config.boot.kernelPackages.callPackage ./ttm-swapout-fix.nix { })
     ];
     # Pinned 7.1, see nixpkgs-linux71 in flake.nix.
     kernelPackages =
       inputs.nixpkgs-linux71.legacyPackages.${pkgs.stdenv.hostPlatform.system}.linuxPackages_7_1;
-    # EPP is driven by power-profiles-daemon; don't add a cpufreq governor.
-    kernelParams = lib.mkAfter [ "amd_pstate=active" ];
+    # No cpufreq params: intel_pstate is active by default and
+    # power-profiles-daemon drives EPP.
+
     # With no country set, every disconnect drops cfg80211 back to the world
-    # regdom, which turns 6 GHz off mid-roam. wpa_supplicant's 5-minute roam
-    # to the AP's 6 GHz radio then always fails, and the disconnect/rescan
-    # starves Bluetooth audio on this shared-antenna RTL8852CE.
+    # regdom, which turns 6 GHz off mid-roam, and wpa_supplicant's roam to the
+    # AP's 6 GHz radio then always fails.
     extraModprobeConfig = ''
       options cfg80211 ieee80211_regdom=US
     '';
@@ -64,8 +69,8 @@ in
     };
   };
 
-  # Set the native panel mode once, without an EFI-fb -> amdgpu flip mid-boot.
-  hardware.amdgpu.initrd.enable = true;
+  # VA-API for the Intel iGPU (iHD driver, Broadwell and newer).
+  hardware.graphics.extraPackages = [ pkgs.intel-media-driver ];
 
   # LUKS -> btrfs (home/nix subvolumes), addressed by GPT partlabel. Install:
   #   parted /dev/nvme0n1 -- mklabel gpt
@@ -115,17 +120,8 @@ in
     };
   };
 
-  # Sleep. On lid open the EC also sends a power-button press, and that is the
-  # only reliable wake source (_LID lags, so lid-only wake is a coin flip). The
-  # button stays armed for wakeup and pressing it is made harmless:
-  # HandlePowerKey = "ignore", plus niri's power-key handling off.
-  services.udev.extraRules = ''
-    # Power button only; the lid switch is also acpi-button, hence KERNEL match.
-    ACTION=="add|change", SUBSYSTEM=="platform", KERNEL=="PNP0C0C:00", ATTR{power/wakeup}="enabled"
-  '';
-
-  # Hibernation swapfile. No resume= / resume_offset on purpose: systemd-sleep
-  # stores the location in the HibernateLocation EFI variable.
+  # General-purpose swap. Kept after dropping hibernation (it's still useful
+  # under memory pressure); nothing suspends to it anymore.
   swapDevices = [
     {
       device = "/swapfile";
@@ -133,22 +129,50 @@ in
     }
   ];
 
+  # Suspend to RAM only. No suspend-then-hibernate: hibernation powers the
+  # machine off, so resume has to unlock LUKS again and re-reads the whole
+  # image from the NVMe. With plain suspend the session stays in RAM, DMS's
+  # lock screen is what you come back to, and the disk is never written.
   services.logind.settings.Login = {
-    # Holding the button for 4 s still cuts power.
-    HandlePowerKey = "ignore";
-    HandleLidSwitch = "suspend-then-hibernate";
-    HandleLidSwitchExternalPower = "suspend-then-hibernate";
+    HandleLidSwitch = "suspend";
+    HandleLidSwitchExternalPower = "suspend";
     HandleLidSwitchDocked = "ignore";
   };
 
   systemd.sleep.settings.Sleep = {
-    SuspendState = "freeze"; # no S3 on this platform
-    HibernateDelaySec = "30min";
+    # s2idle: works everywhere; most current Intel laptops have no S3 anyway.
+    SuspendState = "freeze";
   };
 
-  # asusd keeps its own state; set the charge limit once with `asusctl -c 80`.
-  services.asusd.enable = true;
+  # Lenovo publishes BIOS/EC/dock firmware to LVFS.
   services.fwupd.enable = true;
+
+  # Goodix 27c6:6594 (libfprint's goodixmoc driver). Keep password fallback
+  # and opt in only interactive PAM services instead of enablePam's default
+  # of adding fprintd to every PAM service, including background ones.
+  services.fprintd = {
+    enable = true;
+    enablePam = false;
+  };
+  security.pam.services = {
+    login.fprintAuth = true;
+    swaylock.fprintAuth = true;
+    polkit-1.fprintAuth = true;
+    systemd-run0.fprintAuth = true;
+  };
+
+  # TPPS/2 Synaptics TrackPoint defaults to 128; lower pressure sensitivity
+  # rather than changing the desktop's pointer acceleration.
+  services.udev.extraRules = lib.mkAfter ''
+    ACTION=="add|change", SUBSYSTEM=="input", ATTR{name}=="TPPS/2 Synaptics TrackPoint", ATTR{device/sensitivity}="96"
+  '';
+  # Apply it during `nixos-rebuild test` too, without waiting for a replug or
+  # reboot. The udev rule above handles subsequent boots.
+  system.activationScripts.trackpointSensitivity = ''
+    if [ -w /sys/devices/platform/i8042/serio1/sensitivity ]; then
+      echo 96 > /sys/devices/platform/i8042/serio1/sensitivity
+    fi
+  '';
 
   # scroll next to niri. Same DMS, same keymap, zero gaps. modules/scroll.nix.
   functorOS.desktop.scroll.enable = true;
@@ -280,22 +304,16 @@ in
       export VERSION=${xilinxVersion}
     '';
 
-    # DMS, not logind, owns idle sleep. On battery, match the lid
-    # (2 = SuspendThenHibernate).
-    programs.dank-material-shell.settings.batterySuspendBehavior = lib.mkForce 2;
+    # DMS, not logind, owns idle sleep. On battery, match the lid: plain
+    # suspend (0), never hibernate or suspend-then-hibernate.
+    programs.dank-material-shell.settings.batterySuspendBehavior = lib.mkForce 0;
+    # Use DMS's lock-screen fingerprint path (its bundled pam_fprintd
+    # service); the password stack stays password-only.
+    programs.dank-material-shell.settings.enableFprint = true;
 
     programs.niri.settings = {
-      # Otherwise niri re-suspends on the EC's lid-open power press (see Sleep).
-      input.power-key-handling.enable = false;
-
-      outputs."eDP-1" = {
-        mode = {
-          width = 2560;
-          height = 1600;
-          refresh = 165.0;
-        };
-        scale = 1.25;
-      };
+      # eDP-1 (Lenovo panel): no block, niri picks the preferred mode and scale.
+      # The ASUS was 2560x1600@165, scale 1.25.
 
       # ASUS VG34VQL3A ultrawide, matched by make/model/serial so it follows the
       # monitor across connectors. Its HDMI inputs are 2.0 and stop at 100 Hz;
