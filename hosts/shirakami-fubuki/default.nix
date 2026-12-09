@@ -24,7 +24,7 @@ inputs:
       timeout = 15;
       systemd-boot.enable = lib.mkForce false;
     };
-    kernelPackages = pkgs.linuxPackages_7_2;
+    kernelPackages = pkgs.linuxPackages_7_3;
     kernelModules = [ "uinput" ];
     kernelParams = [ "amd_pstate=active" ];
     lanzaboote = {
@@ -380,7 +380,7 @@ inputs:
       # "Referenced but unset environment variable evaluates to an empty
       # string: MAINPID" for the in-script form.
       ExecStartPost = [
-        ''${pkgs.writeShellScript "llama-cpp-wait-ready" ''
+        "${pkgs.writeShellScript "llama-cpp-wait-ready" ''
           main_pid="$1"
           until ${lib.getExe pkgs.curl} --silent --fail --output /dev/null \
             http://127.0.0.1:${toString config.services.llama-cpp.settings.port}/health; do
@@ -390,7 +390,7 @@ inputs:
             fi
             sleep 2
           done
-        ''} $MAINPID''
+        ''} $MAINPID"
       ];
       TimeoutStartSec = "infinity";
       # NOTE: do NOT bind-mount the cache onto /data to save root space. The
@@ -573,6 +573,15 @@ inputs:
           y = 0;
         };
         focus-at-startup = true;
+      };
+      # MP243 E14: 0.75x gives a 2560x1440 logical desktop. Scroll inherits this too.
+      programs.niri.settings.outputs."Microstep MP243 E14 Unknown" = {
+        mode = {
+          width = 1920;
+          height = 1080;
+          refresh = 144.0;
+        };
+        scale = 0.75;
       };
       # What dms/outputs.kdl had for this monitor. modules/scroll.nix reads
       # these for the scroll session too.
