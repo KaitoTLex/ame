@@ -9,11 +9,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1794424204,
-        "narHash": "sha256-T7WQ3yqqkEyTric9XNRHNfsHhw39jYVSLv7QhSD+avQ=",
+        "lastModified": 1796086594,
+        "narHash": "sha256-UVhbnly2rKJ/oe1Gpx6xzNFsQDYszhyQZL7xycThGgY=",
         "owner": "ezKEa",
         "repo": "aagl-gtk-on-nix",
-        "rev": "0968049e240f2eed9a3e3ee92bc3e06ca41d9b96",
+        "rev": "c1c5ddf9bf69b7c8c8ebd5fe05ac18254571a0c2",
         "type": "github"
       },
       "original": {
@@ -757,11 +757,11 @@
     "json_c": {
       "flake": false,
       "locked": {
-        "lastModified": 1795639211,
-        "narHash": "sha256-iRP0NsoVCMRMQnZ/cj6FnlZ9eLNfXCw0PXUReggrKQw=",
+        "lastModified": 1796269809,
+        "narHash": "sha256-E/OEhOqavZZQam9SZLXHvE9dk5uLVvjcNdyCZeCe/FE=",
         "owner": "json-c",
         "repo": "json-c",
-        "rev": "890efe91ae8862b29385823a94e2ca1217ee461d",
+        "rev": "114482c954c66b7d421b9cf27684f84b72964c9a",
         "type": "github"
       },
       "original": {
@@ -1430,11 +1430,11 @@
         "scroll-stable": "scroll-stable"
       },
       "locked": {
-        "lastModified": 1795900021,
-        "narHash": "sha256-kRAaL9F8HiG9wsEFKAnellUP3t0c9GsG/FZ5C0AtM8M=",
+        "lastModified": 1796532312,
+        "narHash": "sha256-yJVT+xGtmzG0xqPgir00WPJr42Y3CRckR6cPiaQ+8C4=",
         "owner": "Diax170",
         "repo": "scroll-flake",
-        "rev": "b53c3baa2f5e28b51a6dfce29bbb8ac79e4148b2",
+        "rev": "410c6d9375ffe3cf7b75f63988d6599013c72f03",
         "type": "github"
       },
       "original": {
@@ -1446,11 +1446,11 @@
     "scroll-git": {
       "flake": false,
       "locked": {
-        "lastModified": 1795821192,
-        "narHash": "sha256-+7dA2GgNM9cXZM1gMV9b0gO2mH+m+oqB88bKitxkjXk=",
+        "lastModified": 1796489683,
+        "narHash": "sha256-Mf6+rEnuwL4dz1EAyEYMf4eJ96SYRX/JqaEBxy6z0xY=",
         "owner": "dawsers",
         "repo": "scroll",
-        "rev": "ddd3172d350c6ade39773edfaab6a057a141f4dc",
+        "rev": "e00fb104845bd9cbf2b4b225eee278d6390c5377",
         "type": "github"
       },
       "original": {
@@ -1463,16 +1463,16 @@
     "scroll-stable": {
       "flake": false,
       "locked": {
-        "lastModified": 1787305355,
-        "narHash": "sha256-WlCM+g2fY3Kr5B5zf+TVpPHCJpflO/fmAKz9yuoCAsI=",
+        "lastModified": 1796086017,
+        "narHash": "sha256-nG49it/WSl0q1j8EjB9g16xFbGuJziTtx8/G61GdPik=",
         "owner": "dawsers",
         "repo": "scroll",
-        "rev": "f80c5820c0eebaad586f0008faecfe3ae62c307a",
+        "rev": "583009936df7e02d8c56f4bc2437a627cf9943f5",
         "type": "github"
       },
       "original": {
         "owner": "dawsers",
-        "ref": "refs/tags/1.12.21",
+        "ref": "refs/tags/1.12.22",
         "repo": "scroll",
         "type": "github"
       }
