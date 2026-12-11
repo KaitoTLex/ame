@@ -11,10 +11,6 @@
     functorOS.inputs.zen-browser.inputs.nixpkgs.follows = "nixpkgs";
     #functorOS.inputs.apple-firmware.url = "github:binary-star-systems/apple-firmware";
     nixpkgs.follows = "functorOS/nixpkgs";
-    # nanashi stays on linux 7.1: on 7.2 the xHCI misses isoc service intervals
-    # to the IXO22 (crackling). 7.1 is EOL and gone from nixpkgs, so it comes
-    # from the last rev nanashi ran it at (7.1.13). Drop once 7.2+ is fixed.
-    nixpkgs-linux71.url = "github:nixos/nixpkgs/801bef6abd86b91e51083066b83fb354a11fc640";
     corecycler = {
       url = "github:Daaboulex/linux-corecycler";
       # inputs.nixpkgs.follows = "nixpkgs";
@@ -178,7 +174,7 @@
             };
         };
 
-        # ASUS TUF Gaming A14, FA401EA (Ryzen AI MAX+ 392 "Strix Halo", iGPU only).
+        # Lenovo laptop, Intel (drive moved from the ASUS TUF A14 in 2026-12).
         # No hardware-configuration.nix: the generated hardware bits, the disk
         # layout and the machine-specific power/input tuning all live in
         # hosts/nanashi/default.nix.

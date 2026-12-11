@@ -25,7 +25,7 @@ in
   time.timeZone = "America/New_York";
   # time.timeZone = "Asia/Taipei";
   # time.timeZone = "Asia/Tokyo";
-  system.stateVersion = "26.11";
+  system.stateVersion = "27.05";
   nixpkgs.config.allowUnfree = true;
   # gtk2 is marked broken ahead of its removal (nixpkgs#410814), but Vivado
   # still loads it from nix-xilinx's xilinx-shell FHS env. Warn, don't refuse.
