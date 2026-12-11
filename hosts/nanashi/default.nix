@@ -45,14 +45,11 @@ in
     ];
     initrd.kernelModules = [ ];
     kernelModules = [ "kvm-intel" ];
-    # Out-of-tree TTM fix for post-hibernate GPU lock-ups. Found on amdgpu, but
-    # the bug is in TTM itself, which xe also uses (i915 doesn't).
-    extraModulePackages = [
-      (config.boot.kernelPackages.callPackage ./ttm-swapout-fix.nix { })
-    ];
-    # Pinned 7.1, see nixpkgs-linux71 in flake.nix.
-    kernelPackages =
-      inputs.nixpkgs-linux71.legacyPackages.${pkgs.stdenv.hostPlatform.system}.linuxPackages_7_1;
+    # Latest mainline from nixpkgs (7.3.5 at the time of writing). The old
+    # nixpkgs-linux71 pin existed for an xHCI/IXO22 audio-crackling regression
+    # on 7.2; revisit if that reappears on this hardware. The TTM swapout
+    # workaround is gone too: upstream's fix is in 7.3.5.
+    kernelPackages = pkgs.linuxPackages_latest;
     # No cpufreq params: intel_pstate is active by default and
     # power-profiles-daemon drives EPP.
 
