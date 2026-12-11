@@ -5,7 +5,8 @@
     # nix-index dropped, overlay build fixes). github:youwen5/functorOS lags it
     # and github:kaitotlex/functorOS is a stale mirror. nixpkgs follows
     # functorOS's lock (a channel tarball), which its overlays are fixed against.
-    functorOS.url = "git+https://code.functor.systems/kaitotlex/functorOS.git";
+    functorOS.url = "git+https://code.functor.systems/functor.systems/functorOS.git";
+    # functorOS.url = "git+https://code.functor.systems/kaitotlex/functorOS.git";
     functorOS.inputs.zen-browser.url = "github:KaitoTLex/zen-browser-flake";
     functorOS.inputs.zen-browser.inputs.nixpkgs.follows = "nixpkgs";
     #functorOS.inputs.apple-firmware.url = "github:binary-star-systems/apple-firmware";
