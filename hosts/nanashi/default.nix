@@ -170,7 +170,7 @@ in
   # TPPS/2 Synaptics TrackPoint defaults to 128; lower pressure sensitivity
   # rather than changing the desktop's pointer acceleration.
   services.udev.extraRules = lib.mkAfter ''
-    ACTION=="add|change", SUBSYSTEM=="input", ATTR{name}=="TPPS/2 Synaptics TrackPoint", ATTR{device/sensitivity}="96"
+    ACTION=="add|change", SUBSYSTEM=="input", ATTR{name}=="TPPS/2 Synaptics TrackPoint", ATTR{device/sensitivity}="75"
   '';
   # Apply it during `nixos-rebuild test` too, without waiting for a replug or
   # reboot. The udev rule above handles subsequent boots.
