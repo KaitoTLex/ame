@@ -35,6 +35,7 @@ in
   nixpkgs.overlays = lib.mkAfter [
     (import ../modules/kmod-aggregator-fix.nix)
     (import ../modules/polars-libgit2-fix.nix)
+    inputs.boxflat-fh6.overlays.default
   ];
 
   # kaitoPkgs is mostly desktop apps; headless hosts pick their own tools.

@@ -63,6 +63,8 @@
     useRoutingFeatures = "both";
     extraSetFlags = [
       # crab-hole is the only resolver; MagicDNS must not take over ~.
+      # dns.nix forwards the tailnet suffix to 100.100.100.100 instead, so
+      # `ssh user@nanashi` still resolves without bypassing the filter.
       "--accept-dns=false"
       "--advertise-exit-node"
     ];

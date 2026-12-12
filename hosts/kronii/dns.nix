@@ -17,6 +17,25 @@ let
     "cdn.donmai.us"
     "safebooru.org"
   ];
+  # Tailscale MagicDNS. network.nix passes --accept-dns=false so MagicDNS never
+  # overrides the filter, but that also means `ssh user@nanashi` cannot resolve:
+  # every name goes to crab-hole, which only knows public DNS. tailscaled still
+  # answers tailnet names on its local proxy; forward just the tailnet suffix
+  # there and make it a search domain, so both `nanashi` and
+  # `nanashi.tail7070c8.ts.net` resolve while everything else stays filtered.
+  magicDns = {
+    suffix = "tail7070c8.ts.net";
+    proxy = "100.100.100.100";
+  };
+  # The router's DHCP server publishes every client as <name>.localdomain.
+  # LAN-only machines (cambridge) are not on the tailnet and do not advertise
+  # mDNS, so that is the only name they have. Forward just that suffix to the
+  # router and use it as a second search suffix: bare LAN names resolve
+  # automatically, while public names still go to crab-hole.
+  lanDns = {
+    suffix = "localdomain";
+    resolver = "192.168.1.1";
+  };
 in
 {
   services.unbound = {
@@ -51,6 +70,14 @@ in
           name = ".";
           forward-addr = "${crabHole.address}@${toString crabHole.port}";
         }
+        {
+          name = magicDns.suffix;
+          forward-addr = magicDns.proxy;
+        }
+        {
+          name = lanDns.suffix;
+          forward-addr = lanDns.resolver;
+        }
       ]
       ++ map (name: {
         inherit name;
@@ -69,7 +96,9 @@ in
     # build script panics on a JEMALLOC_OVERRIDE path that does not exist in the check
     # sandbox. The package itself builds; only the tests are skipped. Drop this once
     # `nix build nixpkgs#crab-hole` passes again.
-    package = pkgs.crab-hole.overrideAttrs (_: { doCheck = false; });
+    package = pkgs.crab-hole.overrideAttrs (_: {
+      doCheck = false;
+    });
     settings = {
       blocklist = {
         include_subdomains = true;
@@ -108,11 +137,19 @@ in
     };
   };
 
-  # Send all of kronii's own lookups through the filter too: no DHCP-learned
-  # or fallback resolvers.
+  # Send kronii's own public lookups through the filter too: no DHCP-learned
+  # or fallback resolvers. The one scoped exception is the router's
+  # `localdomain` zone forwarded above, which only names LAN devices.
   services.resolved.settings.Resolve = {
     DNS = [ "127.0.0.1" ];
-    Domains = [ "~." ];
+    # The bare suffixes are search domains. Tailnet first, so `nanashi` stays
+    # on the tailnet; the router's suffix catches DHCP-named LAN machines like
+    # `cambridge`. unbound forwards each suffix to the right resolver.
+    Domains = [
+      "~."
+      magicDns.suffix
+      lanDns.suffix
+    ];
     FallbackDNS = [ ];
   };
 }

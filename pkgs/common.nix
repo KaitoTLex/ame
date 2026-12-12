@@ -1,5 +1,6 @@
 { pkgs }:
 
+# The boxflat-fh6 flake overlay supplies Boxflat and the entrypoint packaging fix.
 with pkgs;
 [
   #productivity
@@ -69,4 +70,5 @@ with pkgs;
   jdk25
   slacky
   sunshine
+  boxflat
 ]

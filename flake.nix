@@ -6,11 +6,18 @@
     # and github:kaitotlex/functorOS is a stale mirror. nixpkgs follows functorOS's lock (a channel tarball), which its overlays are fixed against.
     # Pinned to the rev the running system was built from: the forgejo HEAD now moves
     # to a manga-tui that does not build, and its HTTPS endpoint goes through SSH.
-    functorOS.url = "github:youwen5/functorOS/5fd24f5f5c71790f022a340d344e20091dac76ff";
+    functorOS.url = "github:youwen5/functorOS";
     functorOS.inputs.zen-browser.url = "github:KaitoTLex/zen-browser-flake";
     functorOS.inputs.zen-browser.inputs.nixpkgs.follows = "nixpkgs";
     #functorOS.inputs.apple-firmware.url = "github:binary-star-systems/apple-firmware";
     nixpkgs.follows = "functorOS/nixpkgs";
+
+    # Local Boxflat build: FH6 UDP RPM telemetry and KS Xbox button colors.
+    # Refresh its snapshot with `nix flake update boxflat-fh6` after editing it.
+    boxflat-fh6 = {
+      url = "path:/home/kaitotlex/Source/Playground/boxflat-fh6";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # nanashi stays on linux 7.1: on 7.2 the xHCI misses isoc service intervals
     # to the IXO22 (crackling). 7.1 is EOL and gone from nixpkgs, so it comes
     # from the last rev nanashi ran it at (7.1.13). Drop once 7.2+ is fixed.
@@ -226,8 +233,8 @@
             };
         };
 
-        # Threadripper 9970X FPGA build server and print-farm hub, now also a desktop
-        # (Arc Pro B60 for the monitors, Tesla V100 for koyori). Builds itself from
+        # Threadripper 9970X FPGA build server, now also a desktop (RTX 5070 for
+        # the monitors). Builds itself from
         # this checkout with `nh os switch .`; its unpublished services come
         # from the airi and koyori inputs above. See
         # hosts/kronii/default.nix.
@@ -243,9 +250,6 @@
               ];
             };
         };
-        # kronii's old name. The running system still reports it until the
-        # first switch from here, and nh picks the configuration by hostname.
-        osaka = self.nixosConfigurations.kronii;
       };
 
       # `nix fmt`
