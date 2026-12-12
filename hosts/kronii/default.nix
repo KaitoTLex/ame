@@ -47,8 +47,8 @@ inputs:
     (import ./unpublished.nix inputs)
   ];
 
-  # Installed on 26.05; modules/common.nix's 26.11 is for newer installs.
-  system.stateVersion = lib.mkForce "26.05";
+  # Installed on 26.05; modules/common.nix's 27.05 is for newer installs.
+  system.stateVersion = lib.mkForce "27.05";
 
   functorOS.flakeLocation = lib.mkForce "/home/kaitotlex/.config/ame";
 

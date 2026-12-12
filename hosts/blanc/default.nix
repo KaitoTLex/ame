@@ -21,6 +21,7 @@ inputs:
       timeout = 15;
       systemd-boot.enable = lib.mkForce false;
     };
+    # 7.2 was removed from nixpkgs as EOL; keep the 7.3 series.
     kernelPackages = pkgs.linuxPackages_7_3;
     kernelModules = [ "uinput" ];
     # Internal panel never raises HPD, see amdgpu-edp-ignore-hpd.nix.
@@ -160,7 +161,6 @@ inputs:
       enable = true;
     };
   };
-
   services.ollama = {
     enable = true;
     package = pkgs.ollama-cuda;

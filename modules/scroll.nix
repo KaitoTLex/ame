@@ -22,7 +22,12 @@
 { inputs }:
 {
   nixos =
-    { config, lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       cfg = config.functorOS.desktop.scroll;
     in
@@ -33,7 +38,12 @@
         enable = lib.mkEnableOption "scroll as the default functorOS compositor, next to niri";
         package = lib.mkOption {
           type = lib.types.package;
-          default = inputs.scroll-flake.packages.${pkgs.stdenv.hostPlatform.system}.scroll-stable;
+          # scroll-flake's home module (since its "update animation options"
+          # PR) emits `animations crossfade` and `animations gesture`, which
+          # scroll-stable (1.12.21) doesn't implement: `scroll -C` rejects the
+          # generated config. Those subcommands exist on master only, so the
+          # module needs scroll-git.
+          default = inputs.scroll-flake.packages.${pkgs.stdenv.hostPlatform.system}.scroll-git;
           description = "scroll package. scroll-git for master.";
         };
       };
@@ -95,13 +105,15 @@
         # the first entry, scroll. ly has no account of its own, so its home is
         # root's (the directory stays 0700, and only the session indexes are in
         # it).
-        systemd.tmpfiles.settings."10-ly-session-choice" = lib.mkIf config.services.displayManager.ly.enable {
-          "/var/lib/ly".d = {
-            user = "root";
-            group = "root";
-            mode = "0700";
-          };
-        };
+        systemd.tmpfiles.settings."10-ly-session-choice" =
+          lib.mkIf config.services.displayManager.ly.enable
+            {
+              "/var/lib/ly".d = {
+                user = "root";
+                group = "root";
+                mode = "0700";
+              };
+            };
         systemd.services.display-manager = lib.mkIf config.services.displayManager.ly.enable {
           after = lib.mkAfter [ "systemd-tmpfiles-setup.service" ];
           wants = [ "systemd-tmpfiles-setup.service" ];
@@ -110,7 +122,13 @@
     };
 
   home =
-    { config, lib, pkgs, osConfig, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      osConfig,
+      ...
+    }:
     let
       cfg = config.functorOS.desktop.scroll;
       c = config.lib.stylix.colors.withHashtag;
@@ -154,7 +172,11 @@
         // lib.optionalAttrs (o.position != null) {
           position = "${toString o.position.x} ${toString o.position.y}";
         }
-        // lib.optionalAttrs (o.scale != null) { scale = toString o.scale; }
+        # scroll's verify_good_scale() warns about fractional scales even when
+        # it keeps the requested value, which surfaces as a "There are errors
+        # in your config file" scrollnag on every (re)load. We already picked
+        # this scale in niri; force it so scroll accepts it silently.
+        // lib.optionalAttrs (o.scale != null) { scale = "${toString o.scale} force"; }
         // lib.optionalAttrs (o.transform.rotation != 0 || o.transform.flipped) {
           transform =
             if o.transform.rotation == 0 then
@@ -164,9 +186,7 @@
               + toString (toScrollRotation o.transform.rotation);
         }
         // lib.optionalAttrs (o.variable-refresh-rate != false) { adaptive_sync = "on"; };
-      startupOutput = lib.findFirst (name: outputs.${name}.focus-at-startup) null (
-        lib.attrNames outputs
-      );
+      startupOutput = lib.findFirst (name: outputs.${name}.focus-at-startup) null (lib.attrNames outputs);
 
       touchpad = niri.input.touchpad;
     in
@@ -239,7 +259,10 @@
                 enable = true;
                 size = 5;
                 blur = 30;
-                offset = [ 0 5 ];
+                offset = [
+                  0
+                  5
+                ];
                 color = if osConfig.stylix.polarity == "light" then "#00000070" else "#12121270";
               };
               # niri's focus ring is drawn in the gaps, and there aren't any.
@@ -263,10 +286,34 @@
             # Window outlines. scroll has no gradient; active uses base0A,
             # inactive base03 so it stays visible against the base00 fill.
             colors = {
-              focused = { border = c.base0A; background = c.base00; text = c.base05; indicator = c.base09; childBorder = c.base0A; };
-              focusedInactive = { border = c.base00; background = c.base00; text = c.base04; indicator = c.base00; childBorder = c.base03; };
-              unfocused = { border = c.base00; background = c.base00; text = c.base03; indicator = c.base00; childBorder = c.base03; };
-              urgent = { border = c.base08; background = c.base00; text = c.base05; indicator = c.base08; childBorder = c.base08; };
+              focused = {
+                border = c.base0A;
+                background = c.base00;
+                text = c.base05;
+                indicator = c.base09;
+                childBorder = c.base0A;
+              };
+              focusedInactive = {
+                border = c.base00;
+                background = c.base00;
+                text = c.base04;
+                indicator = c.base00;
+                childBorder = c.base03;
+              };
+              unfocused = {
+                border = c.base00;
+                background = c.base00;
+                text = c.base03;
+                indicator = c.base00;
+                childBorder = c.base03;
+              };
+              urgent = {
+                border = c.base08;
+                background = c.base00;
+                text = c.base05;
+                indicator = c.base08;
+                childBorder = c.base08;
+              };
             };
 
             output = lib.mapAttrs (_: toScrollOutput) outputs;
@@ -362,7 +409,8 @@
               "${mod}+Shift+f" = "toggle_size this 1.0 1.0";
 
               # screenshots
-              "${mod}+p" = ''exec ${lib.getExe pkgs.grim} -g "$(${lib.getExe pkgs.slurp})" - | ${lib.getExe pkgs.swappy} -f -'';
+              "${mod}+p" =
+                ''exec ${lib.getExe pkgs.grim} -g "$(${lib.getExe pkgs.slurp})" - | ${lib.getExe pkgs.swappy} -f -'';
               "${mod}+Shift+p" = "exec ${lib.getExe pkgs.grim} - | ${lib.getExe pkgs.swappy} -f -";
 
               # apps
@@ -394,8 +442,14 @@
               # 1-9 only: scroll starts on the first workspace it finds bound,
               # and Mod+0 would sort first and make that 10.
               lib.concatMap (n: [
-                { name = "${mod}+${toString n}"; value = "workspace number ${toString n}"; }
-                { name = "${mod}+Shift+${toString n}"; value = "move container to workspace number ${toString n}; workspace number ${toString n}"; }
+                {
+                  name = "${mod}+${toString n}";
+                  value = "workspace number ${toString n}";
+                }
+                {
+                  name = "${mod}+Shift+${toString n}";
+                  value = "move container to workspace number ${toString n}; workspace number ${toString n}";
+                }
               ]) (lib.range 1 9)
             );
 
@@ -411,6 +465,12 @@
 
           # Things the hm option set does not model.
           extraConfig = ''
+            # DMS paints the wallpaper as a layer surface. Left at its default,
+            # scroll spawns `swaybg` with no arguments whenever it (re)loads,
+            # which exits with "Could not find config for output ..." and makes
+            # scrollnag report that the config file has errors. Disable it.
+            swaybg_command -
+
             # ---- layout: match niri's presets ----
             layout_default_width 0.5
             layout_default_height 1.0

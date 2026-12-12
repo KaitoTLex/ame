@@ -3,10 +3,11 @@
   inputs = {
     # The canonical functorOS is the forgejo instance (agenix committed,
     # nix-index dropped, overlay build fixes). github:youwen5/functorOS lags it
-    # and github:kaitotlex/functorOS is a stale mirror. nixpkgs follows functorOS's lock (a channel tarball), which its overlays are fixed against.
-    # Pinned to the rev the running system was built from: the forgejo HEAD now moves
-    # to a manga-tui that does not build, and its HTTPS endpoint goes through SSH.
+    # and github:kaitotlex/functorOS is a stale mirror. nixpkgs follows
+    # functorOS's lock (a channel tarball), which its overlays are fixed against.
+    # functorOS.url = "git+https://code.functor.systems/functor.systems/functorOS.git";
     functorOS.url = "github:youwen5/functorOS";
+    # functorOS.url = "git+https://code.functor.systems/kaitotlex/functorOS.git";
     functorOS.inputs.zen-browser.url = "github:KaitoTLex/zen-browser-flake";
     functorOS.inputs.zen-browser.inputs.nixpkgs.follows = "nixpkgs";
     #functorOS.inputs.apple-firmware.url = "github:binary-star-systems/apple-firmware";
@@ -18,10 +19,7 @@
       url = "path:/home/kaitotlex/Source/Playground/boxflat-fh6";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # nanashi stays on linux 7.1: on 7.2 the xHCI misses isoc service intervals
-    # to the IXO22 (crackling). 7.1 is EOL and gone from nixpkgs, so it comes
-    # from the last rev nanashi ran it at (7.1.13). Drop once 7.2+ is fixed.
-    nixpkgs-linux71.url = "github:nixos/nixpkgs/801bef6abd86b91e51083066b83fb354a11fc640";
+
     corecycler = {
       url = "github:Daaboulex/linux-corecycler";
       # inputs.nixpkgs.follows = "nixpkgs";
@@ -200,7 +198,7 @@
             };
         };
 
-        # ASUS TUF Gaming A14, FA401EA (Ryzen AI MAX+ 392 "Strix Halo", iGPU only).
+        # Lenovo laptop, Intel (drive moved from the ASUS TUF A14 in 2026-12).
         # No hardware-configuration.nix: the generated hardware bits, the disk
         # layout and the machine-specific power/input tuning all live in
         # hosts/nanashi/default.nix.

@@ -25,7 +25,7 @@ in
   time.timeZone = "America/New_York";
   # time.timeZone = "Asia/Taipei";
   # time.timeZone = "Asia/Tokyo";
-  system.stateVersion = "26.11";
+  system.stateVersion = "27.05";
   nixpkgs.config.allowUnfree = true;
   # gtk2 is marked broken ahead of its removal (nixpkgs#410814), but Vivado
   # still loads it from nix-xilinx's xilinx-shell FHS env. Warn, don't refuse.
@@ -35,6 +35,7 @@ in
   nixpkgs.overlays = lib.mkAfter [
     (import ../modules/kmod-aggregator-fix.nix)
     (import ../modules/polars-libgit2-fix.nix)
+    (import ../modules/crab-hole-jemalloc-fix.nix)
     inputs.boxflat-fh6.overlays.default
   ];
 
@@ -49,6 +50,13 @@ in
   users.users.kaitotlex.extraGroups = [ "dialout" ];
 
   programs.command-not-found.enable = lib.mkForce false;
+
+  # functorOS sets home-manager.backupFileExtension = "backup", but apps that
+  # replace their own linked config (Vesktop/Vencord rewrite settings.json)
+  # leave a real file in the way again after every switch. The first
+  # activation moves it to *.backup; the next refuses to clobber that backup
+  # and home-manager-<user>.service fails outright. Keep the newest copy.
+  home-manager.overwriteBackup = true;
 
   # PipeWire's X11 bell module segfaults when its display goes away, so every
   # Xwayland exit took all the audio down with it. Nothing here needs the bell.
