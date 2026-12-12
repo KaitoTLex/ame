@@ -229,7 +229,6 @@ inputs:
       enable = true;
     };
   };
-
   # llama-server pulls the GGUF from Hugging Face into /var/cache/llama-cpp on
   # first start.
   services.llama-cpp = {
@@ -518,6 +517,15 @@ inputs:
           y = 0;
         };
         focus-at-startup = true;
+      };
+      # MP243 E14: 0.75x gives a 2560x1440 logical desktop. Scroll inherits this too.
+      programs.niri.settings.outputs."Microstep MP243 E14 Unknown" = {
+        mode = {
+          width = 1920;
+          height = 1080;
+          refresh = 144.0;
+        };
+        scale = 0.75;
       };
       # What dms/outputs.kdl had for this monitor. modules/scroll.nix reads
       # these for the scroll session too.

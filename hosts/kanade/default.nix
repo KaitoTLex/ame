@@ -66,7 +66,15 @@ inputs:
   };
 
   nixpkgs.overlays = lib.mkAfter [
-    # inputs.apple-silicon.overlays.apple-silicon-overlay
+    # avd-fw was removed from the root nixpkgs set, but the pinned Asahi
+    # nixpkgs still provides it and the Apple Silicon module requires it.
+    (final: prev: {
+      avd-fw =
+        (import inputs.functoros-apple-silicon.inputs.nixos-apple-silicon.inputs.nixpkgs {
+          system = prev.stdenv.hostPlatform.system;
+          config = prev.config;
+        }).avd-fw;
+    })
     inputs.tmux.overlays.default
     inputs.polycule-nix.overlays.default
     (final: prev: {
@@ -97,6 +105,9 @@ inputs:
     };
   };
 
+  # The Apple Silicon panel runs at its native 3024x1964 @ 120 Hz with a
+  # 1.333 scale. modules/scroll.nix reads these outputs for the scroll session
+  # too, so both compositors get the same mode and scale.
   home-manager.users.kaitotlex.programs.niri.settings.outputs."eDP-1" = {
     mode = {
       width = 3024;
@@ -104,6 +115,23 @@ inputs:
       refresh = 120.0;
     };
     scale = 1.333333;
+  };
+
+  functorOS.desktop.scroll.enable = true;
+
+  # Apple DCP bug on this platform: powering the panel back on after a DPMS
+  # off/on cycle fails with `set_digital_out_mode returned 8000000a`, leaving
+  # a black screen. Suspending while the panel is already DPMS-off then also
+  # fails to bring the display back (the 8h idle suspend on 2026-11-28 came
+  # back to a dead panel and needed a forced shutdown). Suspend/resume with
+  # the panel still powered works, so never let DMS power the panel off and
+  # let suspend do the power saving instead.
+  home-manager.users.kaitotlex.programs.dank-material-shell.settings = {
+    acMonitorTimeout = lib.mkForce 0;
+    batteryMonitorTimeout = lib.mkForce 0;
+    acPostLockMonitorTimeout = lib.mkForce 0;
+    batteryPostLockMonitorTimeout = lib.mkForce 0;
+    fadeToDpmsEnabled = lib.mkForce false;
   };
 
   nixpkgs.config.allowUnfree = true;

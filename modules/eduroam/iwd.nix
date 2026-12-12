@@ -1,6 +1,6 @@
 # eduroam over iwd, without NetworkManager (kanade). The profile is written
-# into /var/lib/iwd from the agenix secret by a oneshot at boot.
-{ config, lib, ... }:
+# into /var/lib/iwd by a oneshot at boot; iwd asks its agent for the password.
+{ lib, ... }:
 {
   imports = [ ./common.nix ];
 
@@ -8,36 +8,23 @@
   # backend. Disable the frontend so iwctl talks directly to iwd.
   networking.networkmanager.enable = lib.mkForce false;
 
-  # This service is deliberately not required by iwd. A malformed or missing
-  # credential must not prevent the wireless daemon from starting.
+  # No password in the config: iwd asks its agent for it when joining
+  # (`iwctl station <device> connect eduroam`), and never saves it. So the
+  # profile is only written when it's missing: a password added to it by hand
+  # (EAP-PEAP-Phase2-Password=...) survives, and autoconnect keeps working.
+  # Delete /var/lib/iwd/eduroam.8021x to re-provision it from here.
+  #
+  # This service is deliberately not required by iwd, so a failure to write
+  # the profile cannot prevent the wireless daemon from starting.
   systemd.services.iwd-eduroam-profile = {
     description = "Provision the native iwd eduroam profile";
     wantedBy = [ "multi-user.target" ];
     after = [ "iwd.service" ];
-    restartTriggers = [ config.age.secrets.eduroam.file ];
-    serviceConfig = {
-      Type = "oneshot";
-      LoadCredential = "eduroam-password:${config.age.secrets.eduroam.path}";
-    };
+    unitConfig.ConditionPathExists = "!/var/lib/iwd/eduroam.8021x";
+    serviceConfig.Type = "oneshot";
     script = ''
       set -eu
       umask 077
-
-      credential=$(<"$CREDENTIALS_DIRECTORY/eduroam-password")
-      password=''${credential#EDUROAM_PASSWORD=}
-      if [[ -z $password ]]; then
-        echo "The eduroam password credential is empty" >&2
-        exit 1
-      fi
-
-      # Escape characters with special meaning in an iwd settings value.
-      password=''${password//\\/\\\\}
-      password=''${password//$'\t'/\\t}
-      password=''${password//$'\r'/\\r}
-      password=''${password//$'\n'/\\n}
-      if [[ $password == " "* ]]; then
-        password="\\s''${password:1}"
-      fi
 
       install -d -m 0700 /var/lib/iwd
       profile=$(mktemp /var/lib/iwd/.eduroam.8021x.XXXXXX)
@@ -51,7 +38,6 @@
         'EAP-PEAP-ServerDomainMask=sjs-0cc-cppm-1.sjsu.edu;sjs-0cc-cppm-2.sjsu.edu;sjs-0mh-cppm-3.sjsu.edu' \
         'EAP-PEAP-Phase2-Method=MSCHAPV2' \
         'EAP-PEAP-Phase2-Identity=ren.lin@sjsu.edu' \
-        "EAP-PEAP-Phase2-Password=$password" \
         '[Settings]' \
         'AutoConnect=true' > "$profile"
 
