@@ -152,7 +152,16 @@ in
     enablePam = false;
   };
   security.pam.services = {
-    login.fprintAuth = true;
+    # ly has no auth stack of its own: it substacks `login`. NixOS puts
+    # pam_fprintd ahead of pam_unix, so after you submitted a password ly
+    # still sat on the reader until a finger or the fprintd timeout. Check
+    # the password first instead: a typed password logs straight in, and an
+    # empty (or wrong) one falls through to the fingerprint reader. Same for
+    # TTY logins, which use this stack directly.
+    login = {
+      fprintAuth = true;
+      rules.auth.fprintd.order = config.security.pam.services.login.rules.auth.unix.order + 10;
+    };
     swaylock.fprintAuth = true;
     polkit-1.fprintAuth = true;
     systemd-run0.fprintAuth = true;

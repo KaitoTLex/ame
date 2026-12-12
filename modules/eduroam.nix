@@ -1,7 +1,4 @@
-{ config, ... }:
 {
-  age.secrets.eduroam.file = ./secrets/eduroam.age;
-
   # SJSU eduroam RADIUS trust anchor (emSign Root CA - G1), extracted from
   # the CAT-generated eduroam-linux-SJSU.py installer.
   environment.etc."eduroam/ca.pem".text = ''
@@ -30,7 +27,6 @@
   '';
 
   networking.networkmanager.ensureProfiles = {
-    environmentFiles = [ config.age.secrets.eduroam.path ];
     profiles.eduroam = {
       connection = {
         id = "eduroam";
@@ -48,7 +44,9 @@
         ca-cert = "/etc/eduroam/ca.pem";
         domain-match = "sjs-0cc-cppm-1.sjsu.edu;sjs-0cc-cppm-2.sjsu.edu;sjs-0mh-cppm-3.sjsu.edu";
         system-ca-certs = false;
-        password = "$EDUROAM_PASSWORD";
+        # No password here: joining asks for it (DMS's Wi-Fi prompt, or
+        # `nmcli --ask connection up eduroam`). NetworkManager keeps it until
+        # the next boot, when this profile is regenerated under /run.
       };
       ipv4.method = "auto";
       ipv6.method = "auto";

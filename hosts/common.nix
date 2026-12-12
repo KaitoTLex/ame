@@ -43,6 +43,13 @@ in
 
   users.users.kaitotlex.extraGroups = [ "dialout" ];
 
+  # functorOS sets home-manager.backupFileExtension = "backup", but apps that
+  # replace their own linked config (Vesktop/Vencord rewrite settings.json)
+  # leave a real file in the way again after every switch. The first
+  # activation moves it to *.backup; the next refuses to clobber that backup
+  # and home-manager-<user>.service fails outright. Keep the newest copy.
+  home-manager.overwriteBackup = true;
+
   # PipeWire's X11 bell module segfaults when its display goes away, so every
   # Xwayland exit took all the audio down with it. Nothing here needs the bell.
   services.pipewire.extraConfig.pipewire."99-no-x11-bell"."context.properties"."module.x11.bell" =

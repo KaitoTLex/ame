@@ -81,8 +81,8 @@
             {
               id = "workspaceSwitcher";
               enabled = true;
-              # Small numbered pills, nothing else.
-              showWorkspaceIndex = true;
+              # Small plain pills: no workspace numbers, nothing else.
+              showWorkspaceIndex = false;
               workspaceIndicatorCompact = true;
               workspaceDragReorder = false;
             }

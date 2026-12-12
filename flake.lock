@@ -613,15 +613,15 @@
       "locked": {
         "lastModified": 1796970089,
         "narHash": "sha256-5ABZ/oPZ/SjsCgJ/Q17q7wGweUNFOZTyfsjOoiJc7fs=",
-        "ref": "refs/heads/main",
+        "owner": "youwen5",
+        "repo": "functorOS",
         "rev": "cc79a4c1991de0c597592a958499bdb0b46ba8a9",
-        "revCount": 1338,
-        "type": "git",
-        "url": "https://code.functor.systems/functor.systems/functorOS.git"
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "https://code.functor.systems/functor.systems/functorOS.git"
+        "owner": "youwen5",
+        "repo": "functorOS",
+        "type": "github"
       }
     },
     "functoros-apple-silicon": {
