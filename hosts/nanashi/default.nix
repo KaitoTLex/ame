@@ -69,6 +69,21 @@ in
   # VA-API for the Intel iGPU (iHD driver, Broadwell and newer).
   hardware.graphics.extraPackages = [ pkgs.intel-media-driver ];
 
+  # eDP overclock TEST HARNESS (temporary). i915 only reads the panel EDID at
+  # driver init, so the EDID override goes on the kernel command line
+  # (drm.edid_firmware). p14s-test.bin keeps the stock 1920x1200@60 preferred,
+  # so boot, fbcon and the compositor default are unchanged; the candidates
+  # (64-73 Hz, all within the 2 x HBR link at 8 bpc) become alternate fixed
+  # modes to switch to at runtime. Built by edid/mkedid.py; see its header.
+  hardware.display = {
+    edid.packages = [
+      (pkgs.runCommand "edid-p14s" { } ''
+        install -Dm444 ${./edid/p14s-test.bin} $out/lib/firmware/edid/p14s-test.bin
+      '')
+    ];
+    outputs."eDP-1".edid = "p14s-test.bin";
+  };
+
   # LUKS -> btrfs (home/nix subvolumes), addressed by GPT partlabel. Install:
   #   parted /dev/nvme0n1 -- mklabel gpt
   #   parted /dev/nvme0n1 -- mkpart ESP fat32 1MiB 1GiB set 1 esp on
