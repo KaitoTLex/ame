@@ -418,9 +418,15 @@
               "--locked XF86AudioRaiseVolume" = ipc "audio increment 3";
               "--locked XF86AudioLowerVolume" = ipc "audio decrement 3";
               "--locked XF86AudioMute" = ipc "audio mute";
-              "XF86AudioPlay" = "exec ${lib.getExe pkgs.playerctl} --player=%any,firefox play-pause";
-              "XF86AudioNext" = "exec ${lib.getExe pkgs.playerctl} --player=%any,firefox next";
-              "XF86AudioRewind" = "exec ${lib.getExe pkgs.playerctl} --player=%any,firefox previous";
+              # --locked: media keys keep working on the lock screen. Standard
+              # media keys send KEY_PLAYPAUSE/KEY_NEXTSONG/KEY_PREVIOUSSONG,
+              # i.e. XF86AudioPlay/Next/Prev. functorOS bound XF86AudioRewind
+              # (KEY_REWIND) for previous, so keyd's previoussong and most
+              # keyboards' previous key never got here; bind both.
+              "--locked XF86AudioPlay" = "exec ${lib.getExe pkgs.playerctl} --player=%any,firefox play-pause";
+              "--locked XF86AudioNext" = "exec ${lib.getExe pkgs.playerctl} --player=%any,firefox next";
+              "--locked XF86AudioPrev" = "exec ${lib.getExe pkgs.playerctl} --player=%any,firefox previous";
+              "--locked XF86AudioRewind" = "exec ${lib.getExe pkgs.playerctl} --player=%any,firefox previous";
 
               # scroll-only, on keys niri left free: layout mode and numbered workspaces
               "${mod}+bracketleft" = "set_mode h";

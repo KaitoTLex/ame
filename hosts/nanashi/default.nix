@@ -229,6 +229,11 @@ in
           y = "z";
           z = "y";
           esc = "`";
+          # The dedicated Home/End/Insert keys drive the media player on this
+          # laptop: previous, play/pause, next.
+          home = "previoussong";
+          end = "playpause";
+          insert = "nextsong";
           # ASUS/Armoury key. keyd may not grab the WMI hotkey device, so niri
           # also binds XF86Launch1 below; either way it's play/pause.
           prog1 = "playpause";
@@ -286,7 +291,7 @@ in
 
   functorOS = {
     theming = {
-      wallpaper = "${inputs.wallpapers}/ultrawide/ui-jan.png";
+      wallpaper = "${inputs.wallpapers}/vtubers/ame/christmasame.jpg";
       polarity = "dark";
       base16Scheme = ../../assets/schemes/shigure-ui.yaml;
     };
@@ -320,6 +325,24 @@ in
         WantedBy = [ "graphical-session.target" ];
       };
     };
+    # kaoshung's TabbyAPI has no auth and listens on its loopback :8000 (also
+    # on the tailnet at kaoshung:8000). Keep OpenCode's endpoint on loopback by
+    # piping it through SSH on 127.0.0.1:8090, like shirakami-fubuki does.
+    systemd.user.services.kaoshung-llm-tunnel = {
+      Unit = {
+        Description = "SSH tunnel to kaoshung's TabbyAPI on 127.0.0.1:8090";
+        After = [ "network-online.target" ];
+        Wants = [ "network-online.target" ];
+      };
+      Service = {
+        ExecStart = "${pkgs.openssh}/bin/ssh -N -T -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ConnectTimeout=10 -L 127.0.0.1:8090:127.0.0.1:8000 kaitotlex@kaoshung";
+        Restart = "always";
+        RestartSec = 5;
+      };
+      Install = {
+        WantedBy = [ "default.target" ];
+      };
+    };
     systemd.user.sessionVariables.DISPLAY = ":0";
 
     home.file.".config/xilinx/nix.sh".text = ''
@@ -335,8 +358,12 @@ in
     programs.dank-material-shell.settings.enableFprint = true;
 
     programs.niri.settings = {
-      # eDP-1 (Lenovo panel): no block, niri picks the preferred mode and scale.
-      # The ASUS was 2560x1600@165, scale 1.25.
+      # eDP-1 (Lenovo panel): niri picks the preferred 1920x1200@60 mode; scale
+      # 0.75 gives a 2560x1600 logical desktop. The ASUS was 2560x1600@165,
+      # scale 1.25.
+      outputs."eDP-1" = {
+        scale = 0.75;
+      };
 
       # ASUS VG34VQL3A ultrawide, matched by make/model/serial so it follows the
       # monitor across connectors. Its HDMI inputs are 2.0 and stop at 100 Hz;
@@ -371,6 +398,12 @@ in
         "XF86Launch1" = {
           allow-when-locked = true;
           action.spawn-sh = "${lib.getExe pkgs.playerctl} --player=%any,firefox play-pause";
+        };
+        # Home (keyd: previoussong) -> previous. functorOS only binds
+        # XF86AudioRewind, which is KEY_REWIND, not KEY_PREVIOUSSONG.
+        "XF86AudioPrev" = {
+          allow-when-locked = true;
+          action.spawn-sh = "${lib.getExe pkgs.playerctl} --player=%any,firefox previous";
         };
       };
     };
