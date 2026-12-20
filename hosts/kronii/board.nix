@@ -1,17 +1,23 @@
-# The scroll session's monitor layout. A status board used to run
-# here in demo mode, fullscreen on the 1080p monitor (DP-1); it is switched off,
-# so DP-1 is an ordinary output again.
+# The scroll session's monitor layout: workspaces 1-9 on the ultrawide, which
+# powers off after 10 minutes idle. The connector is the one the ultrawide is
+# plugged into (DP-2 as of 2026-12-07; desktop.nix matches it by
+# make/model/serial). `scrollmsg -t get_outputs` lists them.
 inputs:
 {
   lib,
   pkgs,
   ...
 }:
+let
+  ultrawide = "DP-2";
+in
 {
   home-manager.users.kaitotlex = {
     wayland.windowManager.scroll.extraConfig = ''
-      ${lib.concatMapStringsSep "\n" (n: "workspace number ${toString n} output DP-4") (lib.range 1 9)}
-      exec ${lib.getExe pkgs.swayidle} -w timeout 600 'scrollmsg "output DP-4 power off"' resume 'scrollmsg "output DP-4 power on"'
+      ${lib.concatMapStringsSep "\n" (n: "workspace number ${toString n} output ${ultrawide}") (
+        lib.range 1 9
+      )}
+      exec ${lib.getExe pkgs.swayidle} -w timeout 600 'scrollmsg "output ${ultrawide} power off"' resume 'scrollmsg "output ${ultrawide} power on"'
     '';
   };
 }

@@ -1,10 +1,15 @@
 # kaitotlex's terminal environment: shell, editor, git and CLI tools.
-# kaitotlex.nix imports this on the desktops; headless hosts (osaka) use it alone.
+# kaitotlex.nix imports this on the desktops; headless hosts (kronii, before it was a desktop) use it alone.
 {
   pkgs,
   ...
 }:
 {
+  imports = [
+    ./tmux.nix
+    ./zellij.nix
+  ];
+
   home.sessionVariables.NIXPKGS_ALLOW_UNFREE = "1";
 
   programs.git = {

@@ -36,10 +36,16 @@ in
     (import ../modules/kmod-aggregator-fix.nix)
     (import ../modules/polars-libgit2-fix.nix)
     (import ../modules/crab-hole-jemalloc-fix.nix)
+    inputs.boxflat-fh6.overlays.default
   ];
 
   # kaitoPkgs is mostly desktop apps; headless hosts pick their own tools.
-  environment.systemPackages = [ vix ] ++ lib.optionals config.functorOS.desktop.enable kaitoPkgs;
+  # zellij is just installed, not enabled as a service.
+  environment.systemPackages = [
+    vix
+    pkgs.zellij
+  ]
+  ++ lib.optionals config.functorOS.desktop.enable kaitoPkgs;
 
   users.users.kaitotlex.extraGroups = [ "dialout" ];
 

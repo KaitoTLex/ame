@@ -1,11 +1,12 @@
-# kronii's GPUs and cooling.
+# kronii's GPU driver and cooling.
 #
-# The Tesla V100 (01:00.0) is a passive datacenter card: it has no fan of its
-# own and relies entirely on chassis airflow. The Arc Pro B60 (e3:00.0) drives
-# the monitors for now (desktop.nix) and stays on xe; its own fan is
+# The RTX 5070 (e1:00.0) drives the monitors (desktop.nix); its own fans are
 # firmware-controlled. The chassis fans follow a temperature curve over the
-# hottest of CPU, B60, board and NVIDIA sensors (fanctl-config.sh), unless
-# fantui pins a channel to a fixed speed or hands it back to the BIOS.
+# hottest of CPU, board and NVIDIA sensors (fanctl-config.sh), unless fantui
+# pins a channel to a fixed speed or hands it back to the BIOS. The 20% floor
+# and the B60 sensor input in fanctl-config.sh and fantui.py date from the
+# passive Tesla V100 and the Arc Pro B60, both since removed; a missing sensor
+# is skipped.
 {
   config,
   lib,
@@ -48,18 +49,27 @@ let
   } (builtins.readFile ./fantui.py);
 in
 {
-  # Volta isn't supported by the open kernel modules or by drivers after the
-  # 580 branch, so this skips functorOS.system.graphics.nvidia (open, latest)
-  # and sets the driver up directly. Listing "nvidia" here is what turns the
-  # NixOS nvidia module on (and blacklists nouveau); X itself stays off.
+  # The monitors hang off the RTX 5070 (GB205, Blackwell), which refuses to
+  # initialize with the proprietary kernel modules ("requires use of the
+  # NVIDIA open kernel modules", RmInitAdapter failed 0x22:0x56). Build the
+  # open module instead; with open = false the GPU never probes and the
+  # desktop stays on simpledrm at 1024x768. Listing "nvidia" here is what
+  # turns the NixOS nvidia module on (and blacklists nouveau); X itself stays
+  # off.
+  #
+  # 615, not 580: the 580 branch has NVIDIA's sparse-memory commit race. Forza
+  # Horizon 6 hits it within a few minutes of driving (kernel Xid 109, CTX
+  # SWITCH TIMEOUT, and intermapRegisterDmaMapping failures), and 615 is the
+  # branch where the 5070 is reported stable. Roll back a generation from the
+  # boot menu if the newer module regresses the desktop.
   services.xserver.videoDrivers = [ "nvidia" ];
   hardware.nvidia = {
-    package = config.boot.kernelPackages.nvidiaPackages.legacy_580;
-    open = false;
+    package = config.boot.kernelPackages.nvidiaPackages.latest;
+    open = true;
     modesetting.enable = true;
     nvidiaSettings = false;
-    # Headless: keep the driver initialised so the card drops to its idle
-    # P-state instead of sitting at boot clocks between jobs.
+    # Keep the driver initialised so the card drops to its idle P-state
+    # instead of sitting at boot clocks when no client holds it open.
     nvidiaPersistenced = true;
   };
 

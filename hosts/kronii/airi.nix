@@ -8,8 +8,17 @@
       enable = true;
       # Install with `airi-xilinx-shell` as kaitotlex (member of `xilinx`).
       installDir = "/opt/Xilinx";
-      versions = [ "2026.1" ];
+      # 2026.2 is the default (unsuffixed) wrapper; 2026.1 stays for projects
+      # pinned to it.
+      versions = [
+        "2026.2"
+        "2026.1"
+      ];
       users = [ "kaitotlex" ];
+      # Node-locked BASIC license (hostid b082e22ea7f9, i.e. bond0). A copy of
+      # ~/Xilinx/Xilinx.lic lives here so bench jobs (basic tier) and the
+      # interactive wrappers read the same file. Never a Nix store path.
+      licenseFile = "/var/lib/airi/licenses/basic/Xilinx.lic";
       hwServer.enable = true;
     };
 

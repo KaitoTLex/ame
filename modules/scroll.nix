@@ -152,6 +152,16 @@
       # niri and sway both name a monitor "make model serial" or by connector,
       # so the host's niri outputs carry straight over.
       outputs = lib.filterAttrs (_: o: o.enable) niri.outputs;
+      # niri's 90/270 rotate counter-clockwise, scroll's rotate clockwise.
+      # Swap them so a portrait monitor is the same way up in both sessions.
+      toScrollRotation =
+        rotation:
+        if rotation == 90 then
+          270
+        else if rotation == 270 then
+          90
+        else
+          rotation;
       toScrollOutput =
         o:
         lib.optionalAttrs (o.mode != null) {
@@ -172,7 +182,8 @@
             if o.transform.rotation == 0 then
               "flipped"
             else
-              lib.optionalString o.transform.flipped "flipped-" + toString o.transform.rotation;
+              lib.optionalString o.transform.flipped "flipped-"
+              + toString (toScrollRotation o.transform.rotation);
         }
         // lib.optionalAttrs (o.variable-refresh-rate != false) { adaptive_sync = "on"; };
       startupOutput = lib.findFirst (name: outputs.${name}.focus-at-startup) null (lib.attrNames outputs);

@@ -12,6 +12,14 @@
     functorOS.inputs.zen-browser.inputs.nixpkgs.follows = "nixpkgs";
     #functorOS.inputs.apple-firmware.url = "github:binary-star-systems/apple-firmware";
     nixpkgs.follows = "functorOS/nixpkgs";
+
+    # Local Boxflat build: FH6 UDP RPM telemetry and KS Xbox button colors.
+    # Refresh its snapshot with `nix flake update boxflat-fh6` after editing it.
+    boxflat-fh6 = {
+      url = "path:/home/kaitotlex/Source/Playground/boxflat-fh6";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     corecycler = {
       url = "github:Daaboulex/linux-corecycler";
       # inputs.nixpkgs.follows = "nixpkgs";
@@ -223,8 +231,8 @@
             };
         };
 
-        # Threadripper 9970X FPGA build server and print-farm hub, now also a desktop
-        # (Arc Pro B60 for the monitors, Tesla V100 for koyori). Builds itself from
+        # Threadripper 9970X FPGA build server, now also a desktop (RTX 5070 for
+        # the monitors). Builds itself from
         # this checkout with `nh os switch .`; its unpublished services come
         # from the airi and koyori inputs above. See
         # hosts/kronii/default.nix.
@@ -240,9 +248,6 @@
               ];
             };
         };
-        # kronii's old name. The running system still reports it until the
-        # first switch from here, and nh picks the configuration by hostname.
-        osaka = self.nixosConfigurations.kronii;
       };
 
       # `nix fmt`

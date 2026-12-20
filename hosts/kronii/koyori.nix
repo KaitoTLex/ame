@@ -1,17 +1,25 @@
-# koyori print-farm hub, shown as "Takanashi Kiara". systemd starts it, and go2rtc
-# for the cameras, at every boot. The web UI is served on port 80 to the LAN and the
-# tailnet: http://kronii/ or http://192.168.1.112/. Printers and their PrusaLink keys
-# are added in the web UI and kept in /var/lib/koyori, never in the Nix store.
+# koyori print-farm hub, shown as "Takanashi Kiara". This service was moved to the
+# dedicated changhua appliance on 2026-12-01; the hub, go2rtc, the V100 detector and
+# the console TUI now run there (see ~/Source/Playground/changhua). The file is kept
+# as the record of the farm's settings, but hub.enable is off: rebuilding kronii must
+# not start a second hub that polls the same printers. The old data in /var/lib/koyori
+# is exported by changhua/scripts/export-koyori-data.sh before the appliance starts.
 #
-# Access is by Tailscale identity: admins below, other tailnet users and the LAN can
-# only look. Turn Tailscale on to control printers.
+# Access was by Tailscale identity: admins below, other tailnet users and the LAN could
+# only look. The changhua appliance keeps the same model.
 #
 # The options come from koyori's own NixOS module (nix/module.nix in its checkout),
 # which unpublished.nix imports; this file only configures it.
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   services.koyori = {
-    hub.enable = true;
+    # MOVED. Re-enable only if changhua is permanently retired.
+    hub.enable = false;
     hub.openFirewall = true;
     # HTTPS on the tailnet name too, with a certificate from tailscale (renewed by
     # itself): browsers only offer notifications to HTTPS pages. Open
@@ -93,7 +101,7 @@
   # started a second before the nvidia modules loaded, CUDA found no device, and it
   # ran the model on the CPU until restarted. nvidia-persistenced initialises the
   # cards; start after it.
-  systemd.services.farm-detector = {
+  systemd.services.farm-detector = lib.mkIf config.services.koyori.hub.enable {
     after = [ "nvidia-persistenced.service" ];
     wants = [ "nvidia-persistenced.service" ];
   };
@@ -101,5 +109,7 @@
   # At boot koyori-cert runs right after tailscaled starts, but `tailscale cert` fails
   # ("no netmap available") until tailscale has connected, about 10 s later. Wait for
   # that, though not forever: the hub starts after this, and it serves the LAN too.
-  systemd.services.koyori-cert.preStart = "tailscale wait --timeout=1m";
+  systemd.services.koyori-cert.preStart = lib.mkIf (
+    config.services.koyori.hub.enable && config.services.koyori.hub.https.enable
+  ) "tailscale wait --timeout=1m";
 }
