@@ -23,7 +23,7 @@
         # Reuse the same loopback SSH tunnel and Tabby queue as La+/Marine.
         # Do not open a separate inference server or change the loaded model.
         "SITTIM_LECTURER_LLM_URL=http://127.0.0.1:8090/v1/chat/completions"
-        "SITTIM_LECTURER_MODEL=Qwen3.8-Flash-Next-Uncensored-exl3-5bpw"
+        "SITTIM_LECTURER_MODEL=Huihui-Qwen3.8-Flash-Next-abliterated-exl3-5bit-hq_h6_ng6"
         # Sidecar deployment is independent; its default differs from the app.
         "SITTIM_LECTURER_TTS_URL=http://127.0.0.1:9881"
       ];
